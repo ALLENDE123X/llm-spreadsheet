@@ -9,7 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@handsontable/react": "^16.2.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "@tanstack/react-query": "^5.90.16",
+    "handsontable": "^16.2.0",
+    "inngest": "^3.48.1",
     "next": "16.1.1",
+    "openai": "^6.15.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

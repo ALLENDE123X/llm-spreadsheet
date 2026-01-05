@@ -1,66 +1,98 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client'
 
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { useSpreadsheets } from '@/lib/query'
+
+export default function HomePage() {
+    const router = useRouter()
+    const { data: spreadsheets, isLoading, error } = useSpreadsheets()
+    const [creating, setCreating] = useState(false)
+
+    const createSpreadsheet = async () => {
+        setCreating(true)
+        try {
+            const res = await fetch('/api/spreadsheets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: 'Untitled Spreadsheet' }),
+            })
+            if (!res.ok) throw new Error('Failed to create spreadsheet')
+            const data = await res.json()
+            router.push(`/s/${data.id}`)
+        } catch (err) {
+            console.error(err)
+            setCreating(false)
+        }
+    }
+
+    const formatDate = (dateStr: string) => {
+        const date = new Date(dateStr)
+        return date.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        })
+    }
+
+    return (
+        <div className="container">
+            <header className="header">
+                <h1>LLM Spreadsheet</h1>
+                <button
+                    className="btn btn-primary"
+                    onClick={createSpreadsheet}
+                    disabled={creating}
+                >
+                    {creating ? (
+                        <>
+                            <span className="spinner" style={{ width: 16, height: 16, marginRight: 0 }} />
+                            Creating...
+                        </>
+                    ) : (
+                        <>+ New Spreadsheet</>
+                    )}
+                </button>
+            </header>
+
+            {isLoading && (
+                <div className="loading">
+                    <span className="spinner" />
+                    Loading spreadsheets...
+                </div>
+            )}
+
+            {error && (
+                <div className="empty-state">
+                    <h2>Error loading spreadsheets</h2>
+                    <p>Please check your connection and try again.</p>
+                </div>
+            )}
+
+            {spreadsheets && spreadsheets.length === 0 && (
+                <div className="empty-state">
+                    <h2>No spreadsheets yet</h2>
+                    <p>Create your first spreadsheet to get started with LLM-powered formulas!</p>
+                </div>
+            )}
+
+            {spreadsheets && spreadsheets.length > 0 && (
+                <div className="spreadsheet-grid">
+                    {spreadsheets.map((sheet) => (
+                        <Link key={sheet.id} href={`/s/${sheet.id}`}>
+                            <div className="card">
+                                <h2 className="card-title">{sheet.name}</h2>
+                                <p className="card-meta">
+                                    Updated {formatDate(sheet.updated_at)}
+                                </p>
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+            )}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    )
 }
